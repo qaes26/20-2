@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إلى نبض قلبي نغم</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #1a050d 0%, #4a091d 50%, #1a050d 100%);
+            color: #fff;
+            overflow: hidden;
+        }
+        
+        .poetry-font {
+            font-family: 'Amiri', serif;
+        }
+
+        /* تأثير مؤشر الآلة الكاتبة */
+        .cursor::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+            color: #ff8fa3;
+            margin-right: 4px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* حركات القلوب المتساقطة */
+        .heart {
+            position: absolute;
+            top: -20px;
+            font-size: 20px;
+            color: rgba(255, 143, 163, 0.4);
+            animation: fall linear forwards;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-romantic {
+            background: linear-gradient(45deg, #e5383b, #a4161a);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(229, 56, 59, 0.4);
+        }
+        
+        .btn-romantic:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 6px 20px rgba(229, 56, 59, 0.6);
+        }
+
+        .btn-romantic:active {
+            transform: translateY(1px);
+        }
+
+        .btn-disabled {
+            background: #555 !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+            transform: none !important;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen relative flex items-center justify-center">
+
+    <!-- حاوية القلوب المتحركة -->
+    <div id="hearts-container" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="login-screen" class="absolute inset-0 flex flex-col items-center justify-center z-50 transition-opacity duration-1000 bg-[#1a050d]">
+        <div class="glass-panel p-10 rounded-3xl text-center max-w-md w-11/12 z-10 relative">
+            <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 text-6xl">💌</div>
+            <h1 class="text-4xl font-bold mb-3 text-[#ffb3c1] mt-4">مرحباً أميرتي نغم</h1>
+            <p class="text-lg text-gray-300 mb-8">مفتاح قلبي هو تاريخ يومنا الأجمل..</p>
+            
+            <div class="mb-6">
+                <input type="text" id="password" placeholder="يوم/شهر (مثلاً 1/1)" 
+                       class="w-full text-center px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4d6d] focus:ring-1 focus:ring-[#ff4d6d] text-2xl transition-all"
+                       onkeypress="handleKeyPress(event)">
+            </div>
+            
+            <p id="error-msg" class="text-[#ff4d6d] mb-4 h-6 opacity-0 transition-opacity">التاريخ غير صحيح يا حبيبتي</p>
+            
+            <button onclick="checkPassword()" class="btn-romantic w-full py-3 rounded-xl text-white font-bold text-lg">
+                دخول إلى قلبي
+            </button>
+        </div>
+    </div>
+
+    <!-- الشاشة الرئيسية -->
+    <div id="main-screen" class="absolute inset-0 hidden z-10 opacity-0 transition-opacity duration-1000">
+        <div class="flex flex-col md:flex-row h-full w-full p-4 md:p-8 gap-4 md:gap-6 items-center justify-center">
+            
+            <!-- قسم الأزرار (يمين في الديسكتوب، أعلى أو أسفل في الموبايل) -->
+            <div class="w-full md:w-1/4 flex flex-row md:flex-col justify-center items-center gap-3 order-2 md:order-2 z-20">
+                <div class="glass-panel p-4 md:p-6 rounded-3xl w-full flex flex-row md:flex-col justify-center gap-3 md:gap-4">
+                    
+                    <button id="btn-next" onclick="nextQuote()" class="btn-romantic w-full py-3 md:py-4 px-2 rounded-xl text-white font-bold text-sm md:text-lg flex flex-col items-center justify-center">
+                        <svg class="w-6 h-6 md:w-8 md:h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                        النبضة التالية
+                    </button>
+
+                    <button id="btn-prev" onclick="prevQuote()" class="btn-romantic btn-disabled w-full py-2 px-2 rounded-xl text-white font-bold text-xs md:text-base flex flex-col items-center justify-center">
+                        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path></svg>
+                        السابق
+                    </button>
+
+                    <button onclick="showSpecialMessage()" class="btn-romantic w-full py-2 px-2 rounded-xl text-white font-bold text-xs md:text-base flex flex-col items-center justify-center mt-auto">
+                        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                        رسالة لكِ
+                    </button>
+                </div>
+            </div>
+
+            <!-- قسم عرض الغزل (وسط / يسار) -->
+            <div class="w-full md:w-3/4 h-[65vh] md:h-[80vh] glass-panel rounded-3xl p-6 md:p-12 relative order-1 md:order-1 flex flex-col justify-center items-center text-center">
+                
+                <!-- العداد -->
+                <div class="absolute top-6 left-6 right-6 flex justify-between items-center z-20">
+                    <span id="counter-display" class="bg-white/10 px-4 py-1 rounded-full text-sm text-[#ffb3c1] font-bold tracking-widest">
+                        1 / 60
+                    </span>
+                    <h2 class="text-xl md:text-2xl font-bold text-white/50 poetry-font">إلى نغم</h2>
+                </div>
+
+                <!-- النص الذي سيُكتب -->
+                <div class="z-20 w-full max-w-3xl min-h-[150px] flex items-center justify-center mt-8">
+                    <p id="typewriter-output" class="text-3xl md:text-5xl md:leading-snug text-[#fff0f3] poetry-font cursor drop-shadow-lg leading-relaxed"></p>
+                </div>
+
+                <!-- التوقيع -->
+                <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 md:left-8 md:translate-x-0 z-20 w-full md:w-auto text-center md:text-left">
+                    <p class="text-sm md:text-base text-gray-400 font-light bg-black/30 px-4 py-2 rounded-full inline-block backdrop-blur-sm">
+                        من إعداد وتصميم عاشقك: <span class="text-[#ff4d6d] font-bold">قيس جازي</span>
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- رسالة خاصة (نافذة منبثقة) -->
+    <div id="modal" class="fixed inset-0 bg-black/90 flex items-center justify-center z-[100] hidden opacity-0 transition-opacity duration-300">
+        <div class="glass-panel p-8 md:p-12 rounded-3xl max-w-lg w-11/12 text-center relative transform scale-95 transition-transform duration-300 border-[#ff4d6d]/30" id="modal-content">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-white/10 p-2 rounded-full">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="text-5xl mb-4">🌹</div>
+            <h3 class="text-3xl md:text-4xl font-bold text-[#ffb3c1] mb-6 poetry-font">نغمي الجميل</h3>
+            <p class="text-xl leading-loose text-gray-200 poetry-font">
+                أردت أن أصنع لكِ شيئاً لا يشبه الهدايا العادية.<br>
+                ستون عبارة هي مجرد قطرة في بحر ما أحمله لكِ في صدري.<br>
+                منذ 20/2 وأنا أعيش أجمل أيام عمري.<br>
+                <br>
+                <span class="text-[#ff4d6d] font-bold text-2xl">أحبك، قيس.</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // 60 عبارة غزل مخصصة لنغم وتاريخ 20/2
+        const loveQuotes = [
+            "يا نغم، يا أجمل لحن عزفته أقداري.",
+            "في العشرين من فبراير، وُلد قلبي من جديد بين يديكِ.",
+            "أنتِ لستِ مجرد صدفة، أنتِ دعوة استجاب لها الله في 20/2.",
+            "كلما ابتسمتِ يا نغم، أزهرت في قلبي مدينة من الفرح.",
+            "عيناكِ الملاذ، وصوتكِ هو السلام الذي أبحث عنه.",
+            "يكفيني من هذه الدنيا أنكِ نغمي الذي لا يُمَل.",
+            "20/2 لم يكن تاريخاً، بل كان بداية لكتابة قصة الجنة على الأرض.",
+            "يا من تملكين وجهاً يُخجل القمر من الظهور.",
+            "أحبكِ يا نغم، بحجم السماء وأكثر.",
+            "كل حروف الأبجدية تقف عاجزة أمام وصف سحركِ.",
+            "أنتِ القصيدة التي أقرأها كل يوم ولا أشبع منها.",
+            "في عيونكِ رأيت مستقبلي، وفي قلبكِ وجدت وطني.",
+            "تاريخ 20/2 هو العيد الرسمي لقلبي.",
+            "النون نورك، والغين غلاوتك، والميم ملكتي.. نغم.",
+            "أشكر الصدفة التي جمعتني بكِ، وأشكر الله عليكِ.",
+            "أنتِ النجمة التي تضيء سماء لياليّ المظلمة.",
+            "لو أن للحب صوتاً، لكان نغم.",
+            "كل نبضة في صدري تهتف باسمكِ أنتِ فقط.",
+            "في 20/2 أدركت أن الحياة جميلة، لأنكِ فيها.",
+            "أنتِ استثنائي، تفاصيلي الجميلة، وأجمل أشيائي.",
+            "يا امرأة تختصر كل نساء الأرض في عيني.",
+            "حتى في صمتكِ يا نغم، هناك موسيقى تطرب قلبي.",
+            "أحبكِ لأنكِ أنتِ، بكل تفاصيلكِ وعفويتكِ.",
+            "منذ 20/2 وعقلي لا يفكر إلا بكِ، وقلبي لا ينبض إلا لكِ.",
+            "أنتِ العوض الجميل الذي محا كل حزن قبله.",
+            "كل أغاني الحب تبدو وكأنها كُتبت لكِ ومن أجلكِ.",
+            "يا نغم حياتي، أنتِ البداية التي لا نهاية لها.",
+            "رؤيتكِ تبتسمين هي أعظم إنجازاتي اليومية.",
+            "لو كان لي أن أختار مرة أخرى، لاخترتكِ في كل مرة.",
+            "20/2 هو اليوم الذي تصالحت فيه مع الحياة حين وجدتكِ.",
+            "أنتِ السكر الذي يحلي مرارة أيامي.",
+            "يا من سكنتِ الروح وتربعتِ على عرش القلب.",
+            "أغار عليكِ من كل عين تراكِ ولا تعلم أنكِ ملكي.",
+            "في حضوركِ يا نغم، يتلاشى كل شيء آخر.",
+            "أنتِ الإجابة الجميلة لكل دعواتي في جوف الليل.",
+            "معكِ فقط، أشعر أنني أملك العالم بأسره.",
+            "يوم 20/2 هو التاريخ الذي استعاد فيه قلبي قدرته على الطيران.",
+            "تفاصيل وجهكِ يا نغم، هي لوحتي الفنية المفضلة.",
+            "أحبكِ كأنكِ الأمان الوحيد في هذا العالم المخيف.",
+            "أنتِ لستِ جزءاً من حياتي، أنتِ حياتي كلها.",
+            "يا نغماً يعزف على أوتار قلبي أجمل الألحان.",
+            "لو جمعوا كل كلمات الحب، لما كفت لوصف مشاعري لكِ.",
+            "في 20/2، أمسكت بيدكِ وعرفت أنني لن أفلتها أبداً.",
+            "أنتِ الشمس التي تشرق في أيامي المظلمة.",
+            "كل يوم أكتشف فيكِ سبباً جديداً لأحبكِ أكثر.",
+            "أنتِ النعمة التي أخشى زوالها وأدعو الله أن يحفظها.",
+            "يا نغم.. اسمكِ وحده يكفي لجعل يومي سعيداً.",
+            "أحبكِ لأنكِ تفهمين صمتي قبل كلامي.",
+            "منذ 20/2، أصبحتِ أنتِ بوصلتي واتجاهي.",
+            "أنتِ الحلم الذي لم أكن أعلم أنني أتمناه، حتى تحقق.",
+            "عناقكِ بالكلمات يكفي ليُدفئ روحي.",
+            "أنتِ أجمل ما رأت عيني، وأحن ما لمس قلبي.",
+            "يا نغم، أنتِ الرواية التي أتمنى ألا تنتهي صفحاتها.",
+            "تاريخ 20/2 هو اليوم الذي اكتملت فيه روحي بنصفها الآخر.",
+            "أحبكِ في غضبكِ ورضاكِ، في قربكِ وبعدكِ.",
+            "أنتِ الوردة التي لا تذبل في بستان حياتي.",
+            "يا من جعلتِ لحياتي معنى ولأيامي هدفاً.",
+            "كل لحظة معكِ هي كنز سأحتفظ به للأبد.",
+            "20/2.. سيبقى محفوراً في دمي كأجمل تواريخ العشق.",
+            "أحبكِ يا نغم، اليوم، وغداً، وإلى آخر أنفاسي."
+        ];
+
+        let currentIndex = 0;
+        let isTyping = false;
+        let timeoutId = null;
+
+        // التحقق من كلمة المرور
+        function checkPassword() {
+            const pwd = document.getElementById('password').value.trim();
+            const errorMsg = document.getElementById('error-msg');
+            
+            if (pwd === "20/2" || pwd === "20-2" || pwd === "20/02" || pwd === "2/20") {
+                document.getElementById('login-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('login-screen').classList.add('hidden');
+                    const mainScreen = document.getElementById('main-screen');
+                    mainScreen.classList.remove('hidden');
+                    void mainScreen.offsetWidth; 
+                    mainScreen.style.opacity = '1';
+                    
+                    // البدء بعرض أول عبارة
+                    displayCurrentQuote();
+                }, 1000);
+            } else {
+                errorMsg.style.opacity = '1';
+                setTimeout(() => { errorMsg.style.opacity = '0'; }, 3000);
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') checkPassword();
+        }
+
+        // عرض العبارة الحالية مع تأثير الكتابة
+        function displayCurrentQuote() {
+            // تحديث العداد والأزرار
+            document.getElementById('counter-display').innerText = `${currentIndex + 1} / ${loveQuotes.length}`;
+            updateButtons();
+
+            // إيقاف أي كتابة سابقة
+            if (timeoutId) clearTimeout(timeoutId);
+            
+            const container = document.getElementById('typewriter-output');
+            container.innerHTML = ''; // تفريغ النص
+            container.classList.add('cursor');
+            
+            isTyping = true;
+            let charIndex = 0;
+            const textToType = loveQuotes[currentIndex];
+
+            function typeWriter() {
+                if (charIndex < textToType.length) {
+                    container.innerHTML += textToType.charAt(charIndex);
+                    charIndex++;
+                    timeoutId = setTimeout(typeWriter, 50); // سرعة الكتابة
+                } else {
+                    isTyping = false;
+                    container.classList.remove('cursor'); // إزالة المؤشر عند الانتهاء
+                }
+            }
+            
+            typeWriter();
+        }
+
+        // زر العبارة التالية
+        function nextQuote() {
+            if (currentIndex < loveQuotes.length - 1) {
+                currentIndex++;
+                displayCurrentQuote();
+            } else {
+                // إذا وصل للعبارة الأخيرة، يمكن إظهار الرسالة الخاصة تلقائياً
+                showSpecialMessage();
+            }
+        }
+
+        // زر العبارة السابقة
+        function prevQuote() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                displayCurrentQuote();
+            }
+        }
+
+        // تحديث حالة الأزرار (تفعيل/تعطيل)
+        function updateButtons() {
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+
+            if (currentIndex === 0) {
+                btnPrev.classList.add('btn-disabled');
+                btnPrev.style.pointerEvents = 'none';
+            } else {
+                btnPrev.classList.remove('btn-disabled');
+                btnPrev.style.pointerEvents = 'auto';
+            }
+
+            if (currentIndex === loveQuotes.length - 1) {
+                btnNext.innerHTML = '<svg class="w-6 h-6 md:w-8 md:h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg> ختام الحب';
+            } else {
+                btnNext.innerHTML = '<svg class="w-6 h-6 md:w-8 md:h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg> النبضة التالية';
+            }
+        }
+
+        // الرسالة الخاصة
+        function showSpecialMessage() {
+            const modal = document.getElementById('modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.style.opacity = '1';
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal');
+            const content = document.getElementById('modal-content');
+            modal.style.opacity = '0';
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // تساقط القلوب
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = '❤';
+            
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = Math.random() * 3 + 5 + 's';
+            heart.style.fontSize = Math.random() * 15 + 10 + 'px';
+            heart.style.opacity = Math.random() * 0.4 + 0.1;
+
+            document.getElementById('hearts-container').appendChild(heart);
+
+            setTimeout(() => {
+                heart.remove();
+            }, 8000);
+        }
+
+        setInterval(createHeart, 400);
+
+    </script>
+</body>
+</html>
+
